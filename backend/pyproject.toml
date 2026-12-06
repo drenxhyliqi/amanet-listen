@@ -1,0 +1,25 @@
+[project]
+name = "amanet-listen-backend"
+version = "0.1.0"
+description = "API for Amanet Listen: search, AI filtering, reply drafts and human review"
+authors = [
+    { name = "drenxhyliqi", email = "xhyliqiidren@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.20.1",
+    "fastapi[standard]>=0.165.2",
+    "httpx>=0.29.0",
+    "openai>=3.65.0",
+    "psycopg[binary]>=3.3.9",
+    "pwdlib[argon2]>=0.4.2",
+    "pydantic-settings>=2.16.4",
+    "pyjwt>=2.15.1",
+    "sqlalchemy>=2.1.10",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
