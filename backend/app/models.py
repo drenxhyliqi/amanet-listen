@@ -45,6 +45,7 @@ class Match(StrEnum):
 
 # ---------- Tables ----------
 
+
 class User(Base):
     __tablename__ = "users"
 
@@ -52,7 +53,9 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(255), unique=True)
     name: Mapped[str] = mapped_column(String(100))
     password_hash: Mapped[str] = mapped_column(String(255))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
 
 
 class Search(Base):
@@ -69,7 +72,9 @@ class Search(Base):
     checked_count: Mapped[int] = mapped_column(default=0)
     matched_count: Mapped[int] = mapped_column(default=0)
     error: Mapped[str | None] = mapped_column(Text)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     user: Mapped[User] = relationship()
@@ -104,7 +109,9 @@ class Post(Base):
     url: Mapped[str] = mapped_column(Text)
     lang: Mapped[str | None] = mapped_column(String(10))
     posted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    fetched_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
 
     author: Mapped[Author] = relationship()
 
@@ -125,7 +132,9 @@ class SearchResult(Base):
     match: Mapped[str | None] = mapped_column(String(10))
     reason: Mapped[str | None] = mapped_column(Text)
     classify_model: Mapped[str | None] = mapped_column(String(50))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
 
     search: Mapped[Search] = relationship()
     post: Mapped[Post] = relationship()
@@ -140,7 +149,9 @@ class Draft(Base):
     version: Mapped[int]
     text: Mapped[str] = mapped_column(Text)
     model: Mapped[str] = mapped_column(String(50))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
 
 
 class Review(Base):
@@ -149,12 +160,16 @@ class Review(Base):
     __tablename__ = "reviews"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    search_result_id: Mapped[int] = mapped_column(ForeignKey("search_results.id"), index=True)
+    search_result_id: Mapped[int] = mapped_column(
+        ForeignKey("search_results.id"), index=True
+    )
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     action: Mapped[str] = mapped_column(String(20))
     final_text: Mapped[str | None] = mapped_column(Text)
     was_edited: Mapped[bool] = mapped_column(default=False)
     draft_id: Mapped[int | None] = mapped_column(ForeignKey("drafts.id"))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
 
     user: Mapped[User] = relationship()
