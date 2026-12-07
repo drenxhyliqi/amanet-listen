@@ -9,6 +9,8 @@ class Settings(BaseSettings):
     database_url: str
     session_secret: str
 
+    cookie_secure: bool = True
+
     openai_api_key: str = ""
     openai_classify_model: str = "gpt-5.4-nano"
     openai_draft_model: str = "gpt-5.4-mini"
