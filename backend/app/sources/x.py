@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 import httpx
 
 from app.config import settings
@@ -49,7 +51,7 @@ def _to_found_post(tweet: dict, user: dict) -> FoundPost:
         text=tweet["text"],
         url=f"https://x.com/{username}/status/{tweet['id']}",
         lang=tweet.get("lang"),
-        posted_at=parse_date(tweet.get("created_at")),
+        posted_at=parse_date(tweet.get("created_at")) or datetime.now(UTC),
         author=FoundAuthor(
             platform_user_id=user["id"],
             handle=username,

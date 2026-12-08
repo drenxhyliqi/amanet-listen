@@ -3,8 +3,6 @@ from datetime import UTC, datetime, timedelta
 import httpx
 
 from app.models import Platform
-from app.sources.base import FoundAuthor, FoundPost
-
 from app.sources.base import FoundAuthor, FoundPost, parse_date
 
 # Bluesky's public search: no login needed, read-only.
@@ -40,13 +38,13 @@ def _to_found_post(post: dict) -> FoundPost:
         text=record.get("text", ""),
         url=f"https://bsky.app/profile/{handle}/post/{short_id}",
         lang=langs[0] if langs else None,
-        posted_at=_parse_date(record.get("createdAt")) or datetime.now(UTC),
+        posted_at=parse_date(record.get("createdAt")) or datetime.now(UTC),
         author=FoundAuthor(
             platform_user_id=author["did"],  # permanent account id (handles can change)
             handle=handle,
             display_name=author.get("displayName"),
             profile_url=f"https://bsky.app/profile/{handle}",
-            account_created_at=_parse_date(author.get("createdAt")),
+            account_created_at=parse_date(author.get("createdAt")),
         ),
     )
 
