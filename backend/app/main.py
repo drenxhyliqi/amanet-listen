@@ -1,12 +1,13 @@
 from fastapi import FastAPI
 
-from app.routers import auth, searches
+from app.routers import auth, results, searches
 
 app = FastAPI(title="Amanet Listen API")
 
 app.include_router(auth.router)
 app.include_router(auth.router)
 app.include_router(searches.router)
+app.include_router(results.router)
 
 
 @app.get("/api/health")

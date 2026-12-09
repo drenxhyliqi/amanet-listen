@@ -49,3 +49,51 @@ class SearchOut(BaseModel):
     error: str | None
     created_at: datetime
     finished_at: datetime | None
+
+
+class PostOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    platform: str
+    text: str
+    url: str
+    posted_at: datetime
+
+
+class AuthorOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    handle: str
+    display_name: str | None
+    profile_url: str | None
+    account_created_at: datetime | None
+    followers_count: int | None
+
+
+class DraftOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    version: int
+    text: str
+
+
+class ResultOut(BaseModel):
+    id: int
+    search_id: int
+    status: str
+    match: str | None
+    reason: str | None
+    filter_reason: str | None
+    category: str | None
+    sensitive: bool
+    post: PostOut
+    author: AuthorOut
+    draft: DraftOut | None
+    already_contacted: bool
+
+
+class ApproveIn(BaseModel):
+    draft_id: int | None = None  # None means written from scratch
+    final_text: str = Field(min_length=1, max_length=1000)  # exactly what gets posted

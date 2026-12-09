@@ -45,3 +45,32 @@ export type Search = {
   created_at: string;
   finished_at: string | null;
 };
+export type Draft = { id: number; version: number; text: string };
+
+export type Result = {
+  id: number;
+  search_id: number;
+  status: string;
+  match: "high" | "medium" | null;
+  reason: string | null;
+  filter_reason: string | null;
+  category: string | null;
+  sensitive: boolean;
+  post: { platform: string; text: string; url: string; posted_at: string };
+  author: {
+    id: number;
+    handle: string;
+    display_name: string | null;
+    profile_url: string | null;
+    account_created_at: string | null;
+    followers_count: number | null;
+  };
+  draft: Draft | null;
+  already_contacted: boolean;
+};
+
+export function timeAgo(iso: string): string {
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+  if (days <= 0) return "today";
+  return days === 1 ? "1 day ago" : `${days} days ago`;
+}

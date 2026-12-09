@@ -5,6 +5,7 @@ from app.pipeline.classify import Classification, decide
 def verdict(**changes) -> Classification:
     """A perfect match by default. Each test only changes what it checks."""
     base = {
+        "is_english": True,
         "category": "own_event",
         "matches_life_event": True,
         "exclude_reason": "none",
@@ -61,3 +62,10 @@ def test_no_clear_match_is_filtered():
 
 def test_no_answer_never_reaches_the_queue():
     assert decide(None) == (ResultStatus.FILTERED_OUT, "Couldn't be checked")
+
+
+def test_non_english_is_filtered():
+    assert decide(verdict(is_english=False)) == (
+        ResultStatus.FILTERED_OUT,
+        "Not in English",
+    )
