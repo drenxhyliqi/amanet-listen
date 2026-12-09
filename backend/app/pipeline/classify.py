@@ -22,6 +22,7 @@ Category = Literal[
 
 
 class Classification(BaseModel):
+    is_english: bool
     category: Category
     matches_life_event: bool
     exclude_reason: Literal["none", "possible_minor", "distress", "automated"]
@@ -118,7 +119,9 @@ def decide(verdict: Classification | None) -> tuple[str, str | None]:
     """Turns a verdict into a status and filter reason. No AI here, so it's easy to test."""
     if verdict is None:
         return ResultStatus.FILTERED_OUT, "Couldn't be checked"
-    if verdict.exclude_reason != "none":  # first, exclusions beat everything
+    if not verdict.is_english:
+        return ResultStatus.FILTERED_OUT, "Not in English"
+    if verdict.exclude_reason != "none":  # exclusions beat everything else
         return ResultStatus.FILTERED_OUT, EXCLUDE_REASONS[verdict.exclude_reason]
     if verdict.category != "own_event":
         return ResultStatus.FILTERED_OUT, CATEGORY_REASONS[verdict.category]

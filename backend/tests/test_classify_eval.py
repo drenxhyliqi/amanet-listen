@@ -98,6 +98,12 @@ CASES = [
         None,
         False,
     ),
+    (
+        "new_home",
+        "Sunday at home: coffee, a good book and candles. #HomeSweetHome",
+        None,
+        False,
+    ),
 ]
 
 
