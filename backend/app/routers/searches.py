@@ -23,9 +23,9 @@ def create_search(
     )
     db.add(search)
     db.commit()
-    db.refresh(search)  # loads the defaults the database filled in (status, created_at)
+    db.refresh(search)  # get status and created_at that the database filled in
 
-    # Runs after the response is sent: the user gets the id immediately.
+    # Runs after the response, so the user gets the id right away.
     background.add_task(run_search, search.id)
     return search
 
@@ -33,14 +33,14 @@ def create_search(
 @router.get("", response_model=list[SearchOut])
 def list_searches(
     user: CurrentUser, db: DbSession
-) -> list[Search]:  # user: login required
+) -> list[Search]:  # user isn't used, it just makes login required
     return list(db.scalars(select(Search).order_by(Search.created_at.desc()).limit(50)))
 
 
 @router.get("/{search_id}", response_model=SearchOut)
 def get_search(
     search_id: int, user: CurrentUser, db: DbSession
-) -> Search:  # user: login required
+) -> Search:  # user isn't used, it just makes login required
     search = db.get(Search, search_id)
     if search is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Search not found")

@@ -32,7 +32,7 @@ export default function ProtectedLayout({ children }: { children: React.ReactNod
       <AppSidebar user={me.data} open={menuOpen} onClose={() => setMenuOpen(false)} />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Top bar, only on mobile. */}
+        {/* Top bar, mobile only. */}
         <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-zinc-200 bg-white px-4 py-3 md:hidden">
           <button
             onClick={() => setMenuOpen(true)}

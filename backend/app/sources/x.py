@@ -6,7 +6,7 @@ from app.config import settings
 from app.models import Platform
 from app.sources.base import FoundAuthor, FoundPost, as_phrase, parse_date
 
-# X API v2 recent search: covers about the last 7 days. App-only Bearer Token: read-only.
+# Recent search only covers about 7 days. The app token is read only.
 SEARCH_URL = "https://api.x.com/2/tweets/search/recent"
 
 
@@ -14,17 +14,17 @@ def search_x(keywords: list[str], limit: int | None = None) -> list[FoundPost]:
     if not settings.x_bearer_token:
         raise RuntimeError("X is not configured (no X_BEARER_TOKEN)")
 
-    # X charges per post returned, so never read more than our configured cap.
+    # X charges per post, so never go over our cap.
     cap = settings.x_max_posts_per_search
     max_posts = min(limit or cap, cap)
 
-    # X supports OR, so all keywords go into one request: one call, same cost per post.
+    # X supports OR, so one request covers all keywords.
     query = " OR ".join(as_phrase(keyword) for keyword in keywords)
     params = {
         "query": f"({query}) -is:retweet lang:en",  # original posts only, in English
-        "max_results": max(10, min(max_posts, 100)),  # X requires 10–100 per request
+        "max_results": max(10, min(max_posts, 100)),  # X wants 10 to 100 per request
         "tweet.fields": "created_at,lang,author_id",
-        "expansions": "author_id",  # include each post's author in the same response
+        "expansions": "author_id",  # get the authors in the same response
         "user.fields": "created_at,public_metrics,username,name",
     }
     headers = {"Authorization": f"Bearer {settings.x_bearer_token}"}
@@ -32,7 +32,7 @@ def search_x(keywords: list[str], limit: int | None = None) -> list[FoundPost]:
     response.raise_for_status()
     data = response.json()
 
-    # X returns posts and authors in two separate lists, linked by the author's id.
+    # Posts and authors come back as two lists, linked by author id.
     users = {user["id"]: user for user in data.get("includes", {}).get("users", [])}
 
     posts = []
@@ -59,7 +59,7 @@ def _to_found_post(tweet: dict, user: dict) -> FoundPost:
             handle=username,
             display_name=user.get("name"),
             profile_url=f"https://x.com/{username}",
-            # Bot signals from the research: very new accounts, odd follower ratios.
+            # Bot signals from the research, like very new accounts and odd follower ratios.
             account_created_at=parse_date(user.get("created_at")),
             followers_count=metrics.get("followers_count"),
             following_count=metrics.get("following_count"),

@@ -9,6 +9,7 @@ from app.config import settings
 from app.db import SessionLocal
 from app.models import (
     Author,
+    Draft,
     Platform,
     Post,
     ResultStatus,
@@ -19,6 +20,7 @@ from app.models import (
     SearchStatus,
 )
 from app.pipeline.classify import classify, decide
+from app.pipeline.draft import draft_reply
 from app.pipeline.prefilter import prefilter
 from app.sources.base import FoundPost
 from app.sources.bluesky import search_bluesky
@@ -28,8 +30,8 @@ logger = logging.getLogger(__name__)
 
 
 def run_search(search_id: int) -> None:
-    """Runs in the background, after POST /api/searches has already answered."""
-    # Its own database session: the request's session is already closed when this runs.
+    """Runs in the background after POST /api/searches has answered."""
+    # Own session, the request's one is already closed by now.
     with SessionLocal() as db:
         search = db.get(Search, search_id)
         if search is None:
@@ -38,9 +40,9 @@ def run_search(search_id: int) -> None:
         try:
             found, errors = _fetch(search)
             search.found_count = len(found)
-            db.commit()  # progress the frontend can already show
+            db.commit()  # so the frontend can show progress
 
-            # Authors someone already approved a reply to: never contact them twice.
+            # Never contact the same author twice.
             contacted = set(
                 db.scalars(
                     select(Post.author_id)
@@ -56,13 +58,16 @@ def run_search(search_id: int) -> None:
             _classify_new(db, search)
             db.commit()
 
-            # Failed only if nothing was found AND something went wrong.
-            # If X failed but Bluesky worked, the search is "done", with a note.
+            _draft_matches(db, search)
+            db.commit()
+
+            # Only failed if nothing was found and something broke.
+            # If X fails but Bluesky works, it's done with a note.
             search.status = (
                 SearchStatus.FAILED if errors and not found else SearchStatus.DONE
             )
             search.error = "; ".join(errors) or None
-        except Exception as exc:  # anything unexpected is recorded, never lost
+        except Exception as exc:  # save anything unexpected instead of losing it
             logger.exception("Search %s failed", search_id)
             db.rollback()
             search.status = SearchStatus.FAILED
@@ -75,16 +80,18 @@ def run_search(search_id: int) -> None:
 def _fetch(search: Search) -> tuple[list[FoundPost], list[str]]:
     found: dict[
         tuple[str, str], FoundPost
-    ] = {}  # key (platform, post id): no duplicates
+    ] = {}  # keyed by platform and post id, so no duplicates
     errors: list[str] = []
 
     if Platform.BLUESKY in search.platforms:
-        # Bluesky treats words in one query as AND, so each keyword is its own request.
+        # Bluesky ANDs the words in one query, so one request per keyword.
         for keyword in search.keywords:
             try:
-                for post in search_bluesky(keyword, limit=100):
+                for post in search_bluesky(
+                    keyword, limit=100, since_days=settings.search_window_days
+                ):
                     found[(post.platform, post.platform_post_id)] = post
-            except Exception as exc:  # one failed keyword must not stop the search
+            except Exception as exc:  # one bad keyword shouldn't stop the search
                 logger.exception("Bluesky search failed for %r", keyword)
                 errors.append(f"Bluesky ({keyword}): {exc}")
 
@@ -108,7 +115,7 @@ def _save(db: Session, search: Search, found: FoundPost, contacted: set[int]) ->
             Post.platform_post_id == found.platform_post_id,
         )
     )
-    if post is None:  # stored once, even if an earlier search already found it
+    if post is None:  # store each post once, even across searches
         post = Post(
             platform=found.platform,
             platform_post_id=found.platform_post_id,
@@ -119,7 +126,7 @@ def _save(db: Session, search: Search, found: FoundPost, contacted: set[int]) ->
             posted_at=found.posted_at,
         )
         db.add(post)
-        db.flush()  # gives the new post its id now
+        db.flush()  # need the id right away
 
     already_linked = db.scalar(
         select(SearchResult.id).where(
@@ -151,7 +158,7 @@ def _upsert_author(db: Session, found: FoundPost) -> Author:
         author = Author(platform=found.platform, platform_user_id=data.platform_user_id)
         db.add(author)
 
-    # Refresh the details every time: handles and follower counts change.
+    # Always refresh, handles and follower counts change.
     author.handle = data.handle
     author.display_name = data.display_name
     author.profile_url = data.profile_url
@@ -160,17 +167,17 @@ def _upsert_author(db: Session, found: FoundPost) -> Author:
     author.following_count = data.following_count
     author.posts_count = data.posts_count
 
-    # Write it now, so a second post by the same author in this search finds this row
-    # instead of creating a duplicate (our session doesn't flush automatically).
+    # Flush now so a second post by the same author finds this row
+    # and doesn't make a duplicate. Autoflush is off.
     db.flush()
     return author
 
 
-def _safe_classify(text: str, life_event: str):
-    """One API problem shouldn't stop the whole search: errors become 'Couldn't be checked'."""
+def _safe_classify(text: str, life_event: str, posted_at: datetime):
+    """One API error shouldn't stop the search. The post just shows as couldn't be checked."""
     try:
-        return classify(text, life_event)
-    except Exception:  # one failed post must not stop the whole search
+        return classify(text, life_event, posted_at)
+    except Exception:
         logger.exception("Classification failed")  # full error goes to the server log
         return None
 
@@ -184,21 +191,26 @@ def _classify_new(db: Session, search: Search) -> None:
                 SearchResult.search_id == search.id,
                 SearchResult.status == ResultStatus.NEW,
             )
-            .order_by(Post.posted_at.desc())  # newest first
+            .order_by(Post.posted_at.desc())  # the limit below cuts the oldest
         )
     )
     to_check = results[: settings.classify_max_per_search]
     for result in results[
         settings.classify_max_per_search :
-    ]:  # above the limit: honest status
+    ]:  # over the limit, say so instead of hiding them
         result.status = ResultStatus.FILTERED_OUT
         result.filter_reason = "Not checked (limit per search)"
 
-    # Several posts are checked at once. The threads only call OpenAI; all database
-    # work stays here in the main thread, because a database session isn't thread-safe.
+    # Check a few posts at once. Threads only call OpenAI.
+    # All database work stays here, a session isn't thread safe.
     with ThreadPoolExecutor(max_workers=settings.ai_workers) as pool:
         futures = {
-            pool.submit(_safe_classify, result.post.text, search.life_event): result
+            pool.submit(
+                _safe_classify,
+                result.post.text,
+                search.life_event,
+                result.post.posted_at,
+            ): result
             for result in to_check
         }
         for checked, future in enumerate(as_completed(futures), start=1):
@@ -216,8 +228,54 @@ def _classify_new(db: Session, search: Search) -> None:
                 result.classify_model = settings.openai_classify_model
             search.checked_count = checked
             if checked % 10 == 0:
-                db.commit()  # the frontend can show "checked 30 of 134"
+                db.commit()  # let the frontend show progress
 
     search.matched_count = sum(
         r.status == ResultStatus.PENDING_REVIEW for r in to_check
     )
+
+
+def _safe_draft(
+    text: str, life_event: str, sensitive: bool, posted_at: datetime
+) -> str | None:
+    """Same idea as _safe_classify. A failed draft just leaves the post without one."""
+    try:
+        return draft_reply(text, life_event, sensitive, posted_at)
+    except Exception:
+        logger.exception("Drafting failed")
+        return None
+
+
+def _draft_matches(db: Session, search: Search) -> None:
+    results = list(
+        db.scalars(
+            select(SearchResult).where(
+                SearchResult.search_id == search.id,
+                SearchResult.status == ResultStatus.PENDING_REVIEW,
+            )
+        )
+    )
+
+    # Same as classifying, threads only call OpenAI.
+    with ThreadPoolExecutor(max_workers=settings.ai_workers) as pool:
+        futures = {
+            pool.submit(
+                _safe_draft,
+                result.post.text,
+                search.life_event,
+                result.sensitive,
+                result.post.posted_at,
+            ): result
+            for result in results
+        }
+        for future in as_completed(futures):
+            result, text = futures[future], future.result()
+            if text:  # no draft, the reviewer can write one or regenerate
+                db.add(
+                    Draft(
+                        search_result_id=result.id,
+                        version=1,
+                        text=text,
+                        model=settings.openai_draft_model,
+                    )
+                )

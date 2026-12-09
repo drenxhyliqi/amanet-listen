@@ -3,7 +3,7 @@ from app.pipeline.classify import Classification, decide
 
 
 def verdict(**changes) -> Classification:
-    """A perfect match by default; each test changes only what it's about."""
+    """A perfect match by default. Each test only changes what it checks."""
     base = {
         "category": "own_event",
         "matches_life_event": True,
@@ -45,7 +45,7 @@ def test_pet_is_not_a_new_baby():
     assert status == ResultStatus.FILTERED_OUT
 
 
-def test_different_life_event_is_filtered():  # e.g. a new home post in a new baby search
+def test_different_life_event_is_filtered():  # like a new home post in a new baby search
     assert decide(verdict(matches_life_event=False)) == (
         ResultStatus.FILTERED_OUT,
         "Different life event",

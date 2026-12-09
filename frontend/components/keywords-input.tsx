@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 type Props = { value: string[]; onChange: (keywords: string[]) => void };
 
 export function KeywordInput({ value, onChange }: Props) {
-  const [draft, setDraft] = useState(""); // what's being typed, before Enter
+  const [draft, setDraft] = useState(""); // what's typed before Enter
 
   function add() {
     const keyword = draft.trim();

@@ -10,7 +10,7 @@ export function SearchProgress({ searchId }: { searchId: number }) {
   const { data: search } = useQuery({
     queryKey: ["search", searchId],
     queryFn: () => api<Search>(`/searches/${searchId}`),
-    // Ask again every 2 seconds while the search runs; stop once it's finished.
+    // Poll every 2 seconds while it runs, stop when it's done.
     refetchInterval: (query) => (query.state.data?.status === "running" ? 2000 : false),
   });
 
@@ -43,7 +43,7 @@ export function SearchProgress({ searchId }: { searchId: number }) {
         The others were filtered out, and you can see why in the review queue.
       </p>
       {search.error && (
-        // e.g. X failed but Bluesky worked: the search is done, with a note.
+        // like X failing while Bluesky worked, the search is still done
         <p className="text-sm text-amber-700">Note: {search.error}</p>
       )}
       <Link href={`/review?search=${search.id}`} className={buttonVariants()}>

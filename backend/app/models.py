@@ -9,7 +9,7 @@ from app.db import Base
 
 
 class ResultStatus(StrEnum):
-    NEW = "new"  # passed the code pre-filter, waiting for the AI
+    NEW = "new"  # passed the pre-filter, waiting for the AI
     FILTERED_OUT = "filtered_out"
     PENDING_REVIEW = "pending_review"
     APPROVED = "approved"
@@ -44,7 +44,7 @@ class Match(StrEnum):
     MEDIUM = "medium"
 
 
-# ---------- Tables ----------
+# Tables
 
 
 class User(Base):
@@ -156,7 +156,7 @@ class Draft(Base):
 
 
 class Review(Base):
-    """Append-only: rows are added, never updated or deleted."""
+    """Append only. Rows get added, never changed or deleted."""
 
     __tablename__ = "reviews"
 

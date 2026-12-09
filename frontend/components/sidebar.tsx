@@ -16,7 +16,7 @@ const NAV = [
 
 type Props = {
   user: User;
-  open: boolean; // only used on mobile: is the slide-in menu visible?
+  open: boolean; // mobile only, is the slide-in menu open
   onClose: () => void;
 };
 
@@ -28,14 +28,14 @@ export function AppSidebar({ user, open, onClose }: Props) {
   const logout = useMutation({
     mutationFn: () => api<void>("/auth/logout", { method: "POST" }),
     onSuccess: () => {
-      queryClient.clear(); // forget all data from this session
+      queryClient.clear(); // drop the old user's cached data
       router.replace("/login");
     },
   });
 
   return (
     <>
-      {/* Dark backdrop behind the open menu on mobile; tapping it closes the menu. */}
+      {/* Mobile backdrop, tapping it closes the menu. */}
       {open && (
         <div className="fixed inset-0 z-30 bg-black/40 md:hidden" onClick={onClose} aria-hidden />
       )}

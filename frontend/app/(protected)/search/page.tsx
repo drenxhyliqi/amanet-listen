@@ -29,7 +29,7 @@ export default function SearchPage() {
   const [name, setName] = useState("");
   const [keywords, setKeywords] = useState<string[]>([]);
   const [lifeEvent, setLifeEvent] = useState("new_baby");
-  const [platforms, setPlatforms] = useState<string[]>(["bluesky"]); // X costs money: opt-in
+  const [platforms, setPlatforms] = useState<string[]>(["bluesky"]); // X costs money, so it's opt in
   const [searchId, setSearchId] = useState<number | null>(null);
 
   const start = useMutation({
@@ -37,14 +37,14 @@ export default function SearchPage() {
       api<Search>("/searches", {
         method: "POST",
         body: JSON.stringify({
-          name: name.trim() || keywords.join(", "), // the name is optional for the user
+          name: name.trim() || keywords.join(", "), // name is optional, fall back to the keywords
           keywords,
           life_event: lifeEvent,
           platforms,
         }),
       }),
     onSuccess: (search) => {
-      queryClient.setQueryData(["search", search.id], search); // show "running" right away
+      queryClient.setQueryData(["search", search.id], search); // show running right away
       setSearchId(search.id);
     },
   });

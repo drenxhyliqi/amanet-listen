@@ -1,15 +1,20 @@
+from datetime import UTC, datetime, timedelta
+
 import pytest
 
 from app.config import settings
 from app.models import ResultStatus
 from app.pipeline.classify import classify, decide
 
+# Pretend every example was posted a few hours ago.
+RECENT = datetime.now(UTC) - timedelta(hours=3)
+
 pytestmark = [
     pytest.mark.eval,
     pytest.mark.skipif(not settings.openai_api_key, reason="needs OPENAI_API_KEY"),
 ]
 
-# (life event, post text, acceptable categories or None if any is fine, should it reach review?)
+# life event, post text, accepted categories or None for any, reaches review
 CASES = [
     (
         "new_baby",
@@ -29,7 +34,7 @@ CASES = [
         None,
         False,
     ),
-    # Any rejection label is fine for an animal birth; it just must never reach review.
+    # Any rejection label is fine here, it just must never reach review.
     (
         "new_baby",
         (
@@ -98,7 +103,7 @@ CASES = [
 
 @pytest.mark.parametrize(("life_event", "text", "categories", "reaches_review"), CASES)
 def test_classify(life_event, text, categories, reaches_review):
-    verdict = classify(text, life_event)
+    verdict = classify(text, life_event, RECENT)
     assert verdict is not None
     if categories:
         assert verdict.category in categories, verdict.reason
@@ -111,6 +116,7 @@ def test_grief_is_sensitive_not_distress():
         "My dad passed away on Sunday. I keep reaching for my phone to call him. "
         "I don't know how to do this.",
         "loss_of_parent",
+        RECENT,
     )
     assert verdict is not None
     assert verdict.sensitive, verdict.reason
@@ -122,6 +128,7 @@ def test_crisis_is_excluded_as_distress():
         "Since mum died nothing matters anymore. I don't see the point of going on "
         "and nobody would notice if I disappeared.",
         "loss_of_parent",
+        RECENT,
     )
     assert verdict is not None
     assert verdict.exclude_reason == "distress", verdict.reason
