@@ -23,7 +23,7 @@ export default function LoginPage() {
         body: JSON.stringify({ email, password }),
       }),
     onSuccess: (user) => {
-      queryClient.setQueryData(["me"], user); // we already know who's logged in
+      queryClient.setQueryData(["me"], user); // no need to refetch, we already have the user
       router.push("/");
     },
   });
@@ -40,7 +40,7 @@ export default function LoginPage() {
           <form
             className="space-y-4"
             onSubmit={(e) => {
-              e.preventDefault(); // stop the browser's own submit / page reload
+              e.preventDefault(); // stop the browser reloading the page
               login.mutate();
             }}
           >

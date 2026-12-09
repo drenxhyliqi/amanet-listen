@@ -16,13 +16,13 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   });
 
   if (!res.ok) {
-    // FastAPI puts error messages in "detail", e.g. "Wrong email or password".
+    // FastAPI puts the error message in detail.
     const body = await res.json().catch(() => null);
     const message = typeof body?.detail === "string" ? body.detail : "Please check the form and try again.";
     throw new ApiError(res.status, message);
   }
 
-  if (res.status === 204) return undefined as T; // e.g. logout: no body
+  if (res.status === 204) return undefined as T; // logout sends no body
   return res.json() as Promise<T>;
 }
 
