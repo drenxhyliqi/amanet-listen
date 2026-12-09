@@ -19,7 +19,9 @@ export function SearchProgress({ searchId }: { searchId: number }) {
   if (search.status === "running") {
     return (
       <div className="rounded-lg border border-zinc-200 bg-white p-4 text-sm text-zinc-600">
-        Searching… found {search.found_count} posts so far.
+        {search.checked_count === 0
+          ? `Searching… found ${search.found_count} posts so far.`
+          : `Checking posts… ${search.checked_count} checked, ${search.found_count} found.`}
       </div>
     );
   }
@@ -35,8 +37,10 @@ export function SearchProgress({ searchId }: { searchId: number }) {
   return (
     <div className="space-y-3 rounded-lg border border-zinc-200 bg-white p-4">
       <p className="text-sm">
-        <span className="font-medium">Found {search.found_count} posts.</span>{" "}
-        They&apos;re waiting in the review queue.
+        <span className="font-medium">
+          {search.matched_count} of {search.found_count} posts are worth a reply.
+        </span>{" "}
+        The others were filtered out, and you can see why in the review queue.
       </p>
       {search.error && (
         // e.g. X failed but Bluesky worked: the search is done, with a note.
