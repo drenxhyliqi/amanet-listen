@@ -24,7 +24,7 @@ def verify_password(password: str, hashed: str) -> bool:
     return password_hasher.verify(password, hashed)
 
 
-# Checked when the email doesn't exist, so login always takes the same time.
+# Used for unknown emails, so login always takes about the same time.
 DUMMY_HASH = hash_password("not-a-real-password")
 
 
@@ -43,7 +43,7 @@ def get_current_user(
         raise not_logged_in
     try:
         payload = jwt.decode(session, settings.session_secret, algorithms=[ALGORITHM])
-    except jwt.InvalidTokenError:  # wrong signature or expired
+    except jwt.InvalidTokenError:  # bad signature or expired
         raise not_logged_in
     user = db.get(User, int(payload["sub"]))
     if user is None:

@@ -19,7 +19,7 @@ MIN_ACCOUNT_AGE = timedelta(days=30)
 
 
 def prefilter(post: Post, author: Author, contacted_author_ids: set[int]) -> str | None:
-    """Returns why a post should be filtered out, or None if it should go to the AI."""
+    """Returns why a post gets filtered out, or None to send it to the AI."""
     if author.do_not_contact:
         return "Asked not to be contacted"
     if author.id in contacted_author_ids:

@@ -27,7 +27,7 @@ class SearchCreate(BaseModel):
     @field_validator("keywords")
     @classmethod
     def clean_keywords(cls, keywords: list[str]) -> list[str]:
-        # Trim spaces, drop empty entries and duplicates (keeping the order).
+        # Trim, drop empty ones and duplicates, keep the order.
         cleaned = list(dict.fromkeys(k.strip() for k in keywords if k.strip()))
         if not cleaned:
             raise ValueError("Enter at least one keyword")

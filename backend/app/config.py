@@ -2,8 +2,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    # This reades the .env file
-    # same variable names as in the env file
+    # Values come from .env, same names in upper case.
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     database_url: str
@@ -14,8 +13,9 @@ class Settings(BaseSettings):
     openai_api_key: str = ""
     openai_classify_model: str = "gpt-5.4-nano"
     openai_draft_model: str = "gpt-5.4-mini"
-    classify_max_per_search: int = 100  # cost cap: posts above it aren't sent to the AI
-    ai_workers: int = 5  # OpenAI calls running at the same time
+    classify_max_per_search: int = 100  # cost cap, the rest never reach the AI
+    ai_workers: int = 5  # OpenAI calls at the same time
+    search_window_days: int = 14  # Bluesky only, X can't go back more than 7 days
 
     x_bearer_token: str = ""
     x_max_posts_per_search: int = 25

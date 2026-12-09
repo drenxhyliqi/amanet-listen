@@ -4,7 +4,7 @@ from datetime import datetime
 
 @dataclass
 class FoundAuthor:
-    """An account as found on a platform, before it's saved."""
+    """An account as a platform gives it, before we save it."""
 
     platform_user_id: str
     handle: str
@@ -18,9 +18,9 @@ class FoundAuthor:
 
 @dataclass
 class FoundPost:
-    """A post as found on a platform, in the same shape for every platform."""
+    """A post in the same shape for every platform."""
 
-    platform: str  # a Platform value: "bluesky" or "x"
+    platform: str  # bluesky or x
     platform_post_id: str
     text: str
     url: str
@@ -39,8 +39,8 @@ def parse_date(value: str | None) -> datetime | None:
 
 
 def as_phrase(keyword: str) -> str:
-    """Multi-word keywords become exact phrases: "new baby", not new AND baby."""
+    """Quote multi-word keywords so they search as one phrase, not word AND word."""
     keyword = keyword.strip()
     if " " in keyword and not (keyword.startswith('"') and keyword.endswith('"')):
         return f'"{keyword}"'
-    return keyword  # single words, hashtags and already-quoted phrases stay as they are
+    return keyword  # single words, hashtags and quoted phrases stay as they are
