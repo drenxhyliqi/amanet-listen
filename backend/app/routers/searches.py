@@ -31,12 +31,16 @@ def create_search(
 
 
 @router.get("", response_model=list[SearchOut])
-def list_searches(user: CurrentUser, db: DbSession) -> list[Search]:  # user: login required
+def list_searches(
+    user: CurrentUser, db: DbSession
+) -> list[Search]:  # user: login required
     return list(db.scalars(select(Search).order_by(Search.created_at.desc()).limit(50)))
 
 
 @router.get("/{search_id}", response_model=SearchOut)
-def get_search(search_id: int, user: CurrentUser, db: DbSession) -> Search:  # user: login required
+def get_search(
+    search_id: int, user: CurrentUser, db: DbSession
+) -> Search:  # user: login required
     search = db.get(Search, search_id)
     if search is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Search not found")

@@ -1,4 +1,3 @@
-from pydantic import BaseModel, ConfigDict
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -17,6 +16,7 @@ class UserOut(BaseModel):
     id: int
     email: str
     name: str
+
 
 class SearchCreate(BaseModel):
     name: str = Field(min_length=1, max_length=200)
