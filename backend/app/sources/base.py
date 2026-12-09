@@ -36,3 +36,11 @@ def parse_date(value: str | None) -> datetime | None:
         return datetime.fromisoformat(value)
     except ValueError:
         return None
+
+
+def as_phrase(keyword: str) -> str:
+    """Multi-word keywords become exact phrases: "new baby", not new AND baby."""
+    keyword = keyword.strip()
+    if " " in keyword and not (keyword.startswith('"') and keyword.endswith('"')):
+        return f'"{keyword}"'
+    return keyword  # single words, hashtags and already-quoted phrases stay as they are

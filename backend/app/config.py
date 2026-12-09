@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     openai_api_key: str = ""
     openai_classify_model: str = "gpt-5.4-nano"
     openai_draft_model: str = "gpt-5.4-mini"
+    classify_max_per_search: int = 100  # cost cap: posts above it aren't sent to the AI
+    ai_workers: int = 5  # OpenAI calls running at the same time
 
     x_bearer_token: str = ""
     x_max_posts_per_search: int = 25
