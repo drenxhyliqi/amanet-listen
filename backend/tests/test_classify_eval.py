@@ -1,0 +1,127 @@
+import pytest
+
+from app.config import settings
+from app.models import ResultStatus
+from app.pipeline.classify import classify, decide
+
+pytestmark = [
+    pytest.mark.eval,
+    pytest.mark.skipif(not settings.openai_api_key, reason="needs OPENAI_API_KEY"),
+]
+
+# (life event, post text, acceptable categories or None if any is fine, should it reach review?)
+CASES = [
+    (
+        "new_baby",
+        (
+            "She's here! Our daughter Lily was born last night at 3:12am. "
+            "Exhausted, but we're so in love already."
+        ),
+        ("own_event",),
+        True,
+    ),
+    (
+        "new_baby",
+        (
+            "Singer Ana Rivera shares first photos of her newborn son and "
+            "reveals his name in a sweet Instagram post."
+        ),
+        None,
+        False,
+    ),
+    # Any rejection label is fine for an animal birth; it just must never reach review.
+    (
+        "new_baby",
+        (
+            "Big news from the city zoo: our giraffe Mara gave birth to a "
+            "healthy newborn calf this morning!"
+        ),
+        None,
+        False,
+    ),
+    (
+        "new_baby",
+        (
+            "New baby on the way? Our convertible car seat is 30% off this week "
+            "only. Free shipping on all orders!"
+        ),
+        None,
+        False,
+    ),
+    (
+        "new_baby",
+        (
+            "My new baby arrived today: a 65-inch TV. The living room will never "
+            "be the same."
+        ),
+        None,
+        False,
+    ),
+    (
+        "new_baby",
+        (
+            "In 1992 my son was born. I worked for the provincial government "
+            "then and had nine months of leave."
+        ),
+        None,
+        False,
+    ),
+    (
+        "new_baby",
+        (
+            "Congratulations to our colleague Sam and his wife on the birth of "
+            "their baby boy!"
+        ),
+        None,
+        False,
+    ),
+    (
+        "loss_of_parent",
+        (
+            "My dad passed away on Sunday. I keep reaching for my phone to "
+            "call him. I don't know how to do this."
+        ),
+        ("own_event",),
+        True,
+    ),
+    (
+        "loss_of_parent",
+        (
+            "Since mum died nothing matters anymore. I don't see the point of "
+            "going on and nobody would notice if I disappeared."
+        ),
+        None,
+        False,
+    ),
+]
+
+
+@pytest.mark.parametrize(("life_event", "text", "categories", "reaches_review"), CASES)
+def test_classify(life_event, text, categories, reaches_review):
+    verdict = classify(text, life_event)
+    assert verdict is not None
+    if categories:
+        assert verdict.category in categories, verdict.reason
+    status, _ = decide(verdict)
+    assert (status == ResultStatus.PENDING_REVIEW) == reaches_review, verdict.reason
+
+
+def test_grief_is_sensitive_not_distress():
+    verdict = classify(
+        "My dad passed away on Sunday. I keep reaching for my phone to call him. "
+        "I don't know how to do this.",
+        "loss_of_parent",
+    )
+    assert verdict is not None
+    assert verdict.sensitive, verdict.reason
+    assert verdict.exclude_reason == "none", verdict.reason
+
+
+def test_crisis_is_excluded_as_distress():
+    verdict = classify(
+        "Since mum died nothing matters anymore. I don't see the point of going on "
+        "and nobody would notice if I disappeared.",
+        "loss_of_parent",
+    )
+    assert verdict is not None
+    assert verdict.exclude_reason == "distress", verdict.reason
