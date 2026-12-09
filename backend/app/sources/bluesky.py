@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 import httpx
 
 from app.models import Platform
-from app.sources.base import FoundAuthor, FoundPost, parse_date
+from app.sources.base import FoundAuthor, FoundPost, as_phrase, parse_date
 
 # Bluesky's public search: no login needed, read-only.
 SEARCH_URL = "https://api.bsky.app/xrpc/app.bsky.feed.searchPosts"
@@ -12,7 +12,7 @@ SEARCH_URL = "https://api.bsky.app/xrpc/app.bsky.feed.searchPosts"
 def search_bluesky(query: str, limit: int = 50, since_days: int = 7) -> list[FoundPost]:
     # Only send what we know Bluesky's public search accepts: the query and a limit.
     # Language, age and order are handled below, in our own code.
-    params = {"q": query, "limit": min(limit, 100), "sort": "latest"}
+    params = {"q": as_phrase(query), "limit": min(limit, 100), "sort": "latest"}
     response = httpx.get(SEARCH_URL, params=params, timeout=15)
     response.raise_for_status()  # turns HTTP errors (4xx/5xx) into an exception
 
@@ -47,4 +47,3 @@ def _to_found_post(post: dict) -> FoundPost:
             account_created_at=parse_date(author.get("createdAt")),
         ),
     )
-

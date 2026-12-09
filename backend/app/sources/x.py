@@ -4,13 +4,13 @@ import httpx
 
 from app.config import settings
 from app.models import Platform
-from app.sources.base import FoundAuthor, FoundPost, parse_date
+from app.sources.base import FoundAuthor, FoundPost, as_phrase, parse_date
 
 # X API v2 recent search: covers about the last 7 days. App-only Bearer Token: read-only.
 SEARCH_URL = "https://api.x.com/2/tweets/search/recent"
 
 
-def search_x(query: str, limit: int | None = None) -> list[FoundPost]:
+def search_x(keywords: list[str], limit: int | None = None) -> list[FoundPost]:
     if not settings.x_bearer_token:
         raise RuntimeError("X is not configured (no X_BEARER_TOKEN)")
 
@@ -18,6 +18,8 @@ def search_x(query: str, limit: int | None = None) -> list[FoundPost]:
     cap = settings.x_max_posts_per_search
     max_posts = min(limit or cap, cap)
 
+    # X supports OR, so all keywords go into one request: one call, same cost per post.
+    query = " OR ".join(as_phrase(keyword) for keyword in keywords)
     params = {
         "query": f"({query}) -is:retweet lang:en",  # original posts only, in English
         "max_results": max(10, min(max_posts, 100)),  # X requires 10–100 per request
