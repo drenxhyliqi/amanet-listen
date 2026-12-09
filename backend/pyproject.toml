@@ -23,3 +23,9 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-m 'not eval'"
+markers = ["eval: calls the real OpenAI API; run with: uv run pytest -m eval"]

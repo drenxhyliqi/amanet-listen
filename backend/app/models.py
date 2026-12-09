@@ -8,17 +8,18 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db import Base
 
 
-class SearchStatus(StrEnum):
-    RUNNING = "running"
-    DONE = "done"
-    FAILED = "failed"
-
-
 class ResultStatus(StrEnum):
+    NEW = "new"  # passed the code pre-filter, waiting for the AI
     FILTERED_OUT = "filtered_out"
     PENDING_REVIEW = "pending_review"
     APPROVED = "approved"
     SKIPPED = "skipped"
+
+
+class SearchStatus(StrEnum):
+    RUNNING = "running"
+    DONE = "done"
+    FAILED = "failed"
 
 
 class ReviewAction(StrEnum):
