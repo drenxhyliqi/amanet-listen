@@ -74,3 +74,20 @@ export function timeAgo(iso: string): string {
   if (days <= 0) return "today";
   return days === 1 ? "1 day ago" : `${days} days ago`;
 }
+
+export type ReviewEntry = {
+  id: number;
+  action: "approved" | "skipped";
+  final_text: string | null;
+  was_edited: boolean;
+  created_at: string;
+  reviewer: string;
+  platform: string;
+  author_handle: string;
+  post_text: string;
+  post_url: string;
+};
+
+export function formatDate(iso: string): string {
+  return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+}
