@@ -69,7 +69,7 @@ export default function LoginPage() {
           <div className="space-y-6">
             <h1 className="text-4xl font-semibold tracking-tight sm:text-6xl lg:whitespace-nowrap lg:text-7xl">
               Listen first.{" "}
-              <span className="text-brand-text">Reply with care.</span>
+              <span className="text-brand">Reply with care.</span>
             </h1>
             <p className="text-lg text-balance text-soft">
               The right conversations, answered like a person would.
@@ -158,13 +158,13 @@ export default function LoginPage() {
         </form>
       </div>
 
-      <ul className="relative mt-16 grid w-full max-w-3xl gap-10 text-center sm:grid-cols-3">
+      <ul className="relative mt-16 grid w-full max-w-3xl grid-cols-3 gap-3 text-center sm:gap-10">
         {STEPS.map((step) => (
-          <li key={step.title} className="flex flex-col items-center gap-3">
-            <step.icon className="size-7 text-brand-text" strokeWidth={1.75} />
+          <li key={step.title} className="flex flex-col items-center gap-2 sm:gap-3">
+            <step.icon className="size-6 text-brand sm:size-7" strokeWidth={1.75} />
             <div>
-              <p className="text-lg font-medium">{step.title}</p>
-              <p className="text-base text-soft">{step.text}</p>
+              <p className="text-base font-medium sm:text-lg">{step.title}</p>
+              <p className="hidden text-base text-soft sm:block">{step.text}</p>
             </div>
           </li>
         ))}
