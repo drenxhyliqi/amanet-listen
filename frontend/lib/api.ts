@@ -9,7 +9,10 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
+export async function api<T>(
+  path: string,
+  options: RequestInit = {},
+): Promise<T> {
   const res = await fetch(`/api${path}`, {
     ...options,
     headers: { "Content-Type": "application/json", ...options.headers },
@@ -18,7 +21,10 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   if (!res.ok) {
     // FastAPI puts the error message in detail.
     const body = await res.json().catch(() => null);
-    const message = typeof body?.detail === "string" ? body.detail : "Please check the form and try again.";
+    const message =
+      typeof body?.detail === "string"
+        ? body.detail
+        : "Please check the form and try again.";
     throw new ApiError(res.status, message);
   }
 
@@ -89,5 +95,32 @@ export type ReviewEntry = {
 };
 
 export function formatDate(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+  return new Date(iso).toLocaleString(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+}
+
+// Same key as the review page, so both share one cached list.
+export function resultsQuery(status: string, searchId: string | null = null) {
+  return {
+    queryKey: ["results", status, searchId],
+    queryFn: () =>
+      api<Result[]>(
+        `/results?status=${status}${searchId ? `&search_id=${searchId}` : ""}`,
+      ),
+  };
+}
+
+export const LIFE_EVENT_LABELS: Record<string, string> = {
+  new_baby: "New baby",
+  new_home: "New home",
+  new_business: "New business",
+  loss_of_parent: "Loss of a parent",
+};
+
+export function initials(name: string): string {
+  // letters only, so names with symbols still give clean initials
+  const words = name.match(/\p{L}+/gu) ?? [];
+  return ((words[0]?.[0] ?? "") + (words[1]?.[0] ?? "")).toUpperCase() || "?";
 }
