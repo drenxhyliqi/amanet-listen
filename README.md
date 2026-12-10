@@ -286,8 +286,6 @@ The **unit tests** cover the rules in code. The **evals** send real example post
 - Replacing `next.config.ts` instead of merging it, which removed the Tailwind setup.
 - Suggesting search phrases like "she's here" that matched a DJ controller and a figurine, because the meaning was in the photo.
 - Contradicting itself about whether quoted phrases change Bluesky search results. I tested it: they do.
-- Early drafts full of em dashes and stock phrases ("What a beautiful milestone!"), fixed with prompt rules and tests.
-- AI evals that checked exact labels kept failing on borderline posts, so I changed them to check outcomes and kept exact labels only for safety cases.
 
 Every one of these was caught by testing, reading the output or looking at real results in the app, which is the same reason the product keeps a human in the loop.
 
