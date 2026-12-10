@@ -104,6 +104,47 @@ CASES = [
         None,
         False,
     ),
+    # vague text, the meaning is in the photo
+    ("new_baby", "she's here and i'm so happy", None, False),
+    (
+        "new_baby",
+        "She's here. Estinien will be later which honestly makes sense",
+        None,
+        False,
+    ),
+    # animals and things
+    (
+        "new_baby",
+        "Our cat gave birth to five kittens last night, mama and babies are doing great",
+        None,
+        False,
+    ),
+    ("new_baby", "Welcomed our new fur baby home today, meet Luna", None, False),
+    (
+        "new_home",
+        "Luna found her forever home today! Thank you to the shelter",
+        None,
+        False,
+    ),
+    (
+        "new_home",
+        "Finally finished building my dream house in Animal Crossing",
+        None,
+        False,
+    ),
+    (
+        "loss_of_parent",
+        "My dog passed away this morning. 14 years of the best friend",
+        None,
+        False,
+    ),
+    # a real baby post that mentions a pet must still match
+    (
+        "new_baby",
+        "Our son was born yesterday and our dog won't leave his side",
+        None,
+        True,
+    ),
 ]
 
 
