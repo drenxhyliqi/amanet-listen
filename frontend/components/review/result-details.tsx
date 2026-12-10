@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, Copy, ExternalLink, Sparkles, SkipForward } from "lucide-react";
+import { Check, Copy, ExternalLink, EyeOff, Sparkles } from "lucide-react";
 import { useState } from "react";
 
 import {
@@ -187,9 +187,10 @@ export function ResultDetails({ result, onDone }: Props) {
               className={BUTTON_SECONDARY}
               onClick={() => skip.mutate()}
               disabled={busy}
+              title="Remove this post from the queue. It is kept in History as skipped."
             >
-              <SkipForward className="size-4" />
-              Skip
+              <EyeOff className="size-4" />
+              Hide
             </button>
             <button
               type="button"
@@ -202,7 +203,8 @@ export function ResultDetails({ result, onDone }: Props) {
             </button>
           </div>
           <p className="text-xs text-subtle">
-            Nothing is sent automatically. You post the reply yourself.
+            Nothing is sent automatically. You post the reply yourself. Hidden
+            posts leave the queue and stay in History as skipped.
           </p>
         </section>
       )}
