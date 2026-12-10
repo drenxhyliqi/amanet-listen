@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { KeywordInput } from "@/components/keywords-input";
+import { PhraseSuggestions } from "@/components/phrase-suggestions";
 import { SearchProgress } from "@/components/search-progress";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -86,14 +87,6 @@ export default function SearchPage() {
         </section>
 
         <section className="space-y-2">
-          <p className="text-sm font-medium">Keywords and hashtags</p>
-          <KeywordInput value={keywords} onChange={setKeywords} />
-          <p className="text-xs text-zinc-500">
-            Press Enter to add. Short, everyday words find far more posts than hashtags.
-          </p>
-        </section>
-
-        <section className="space-y-2">
           <p className="text-sm font-medium">Life event</p>
           <div className="flex flex-wrap gap-2">
             {LIFE_EVENTS.map((event) => (
@@ -117,6 +110,13 @@ export default function SearchPage() {
               </button>
             ))}
           </div>
+        </section>
+
+        <section className="space-y-2">
+          <p className="text-sm font-medium">Keywords and hashtags</p>
+          <KeywordInput value={keywords} onChange={setKeywords} />
+          <p className="text-xs text-zinc-500">Press Enter to add.</p>
+          <PhraseSuggestions lifeEvent={lifeEvent} keywords={keywords} onChange={setKeywords} />
         </section>
 
         <section className="space-y-2">

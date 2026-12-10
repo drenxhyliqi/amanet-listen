@@ -174,3 +174,4 @@ class Review(Base):
     )
 
     user: Mapped[User] = relationship()
+    search_result: Mapped[SearchResult] = relationship()

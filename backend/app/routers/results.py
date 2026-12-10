@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
@@ -8,6 +10,8 @@ from app.db import DbSession
 from app.models import Draft, Post, ResultStatus, Review, ReviewAction, SearchResult
 from app.pipeline.draft import draft_reply
 from app.schemas import ApproveIn, AuthorOut, DraftOut, PostOut, ResultOut
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/results", tags=["results"])
 
@@ -20,7 +24,9 @@ def list_results(
     search_id: int | None = None,
 ) -> list[ResultOut]:
     # Several searches can find the same post, so show it once with its newest result.
-    newest = select(func.max(SearchResult.id)).where(SearchResult.status == status_filter)
+    newest = select(func.max(SearchResult.id)).where(
+        SearchResult.status == status_filter
+    )
     if search_id is not None:
         newest = newest.where(SearchResult.search_id == search_id)
     newest = newest.group_by(SearchResult.post_id)
@@ -36,14 +42,20 @@ def list_results(
 
 
 @router.post("/{result_id}/approve", response_model=ResultOut)
-def approve(result_id: int, body: ApproveIn, user: CurrentUser, db: DbSession) -> ResultOut:
+def approve(
+    result_id: int, body: ApproveIn, user: CurrentUser, db: DbSession
+) -> ResultOut:
     result = _get_pending(db, result_id, lock=True)
     if _already_contacted(db, result):
-        raise HTTPException(status.HTTP_409_CONFLICT, "This person was already contacted")
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "This person was already contacted"
+        )
 
     draft = db.get(Draft, body.draft_id) if body.draft_id else None
     if draft is not None and draft.search_result_id != result.id:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "That draft belongs to another post")
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST, "That draft belongs to another post"
+        )
 
     final_text = body.final_text.strip()
     db.add(
@@ -73,7 +85,9 @@ def approve(result_id: int, body: ApproveIn, user: CurrentUser, db: DbSession) -
 @router.post("/{result_id}/skip", response_model=ResultOut)
 def skip(result_id: int, user: CurrentUser, db: DbSession) -> ResultOut:
     result = _get_pending(db, result_id, lock=True)
-    db.add(Review(search_result_id=result.id, user_id=user.id, action=ReviewAction.SKIPPED))
+    db.add(
+        Review(search_result_id=result.id, user_id=user.id, action=ReviewAction.SKIPPED)
+    )
     result.status = ResultStatus.SKIPPED
     # Close this post's other open results too, so it can't come back from another search.
     db.execute(
@@ -94,19 +108,26 @@ def regenerate(result_id: int, user: CurrentUser, db: DbSession) -> Draft:
     result = _get_pending(db, result_id, lock=False)
     try:
         text = draft_reply(
-            result.post.text, result.search.life_event, result.sensitive, result.post.posted_at
+            result.post.text,
+            result.search.life_event,
+            result.sensitive,
+            result.post.posted_at,
         )
-    except Exception:  # OpenAI unavailable: tell the reviewer, don't crash
+    except Exception:  # OpenAI down, tell the reviewer instead of crashing
+        logger.exception("Regenerating a draft failed")
         text = None
     if text is None:
         raise HTTPException(
-            status.HTTP_502_BAD_GATEWAY, "Couldn't write a new draft. Try again or write your own."
+            status.HTTP_502_BAD_GATEWAY,
+            "Couldn't write a new draft. Try again or write your own.",
         )
 
     latest = _latest_draft(db, result.id)
     draft = Draft(
         search_result_id=result.id,
-        version=latest.version + 1 if latest else 1,  # a new version, the old ones are kept
+        version=latest.version + 1
+        if latest
+        else 1,  # a new version, the old ones are kept
         text=text,
         model=settings.openai_draft_model,
     )
@@ -141,7 +162,10 @@ def _already_contacted(db: Session, result: SearchResult) -> bool:
         select(Review.id)
         .join(SearchResult, Review.search_result_id == SearchResult.id)
         .join(Post, SearchResult.post_id == Post.id)
-        .where(Review.action == ReviewAction.APPROVED, Post.author_id == result.post.author_id)
+        .where(
+            Review.action == ReviewAction.APPROVED,
+            Post.author_id == result.post.author_id,
+        )
         .limit(1)
     )
     return approved_id is not None
@@ -162,6 +186,7 @@ def _to_out(db: Session, result: SearchResult) -> ResultOut:
         author=AuthorOut.model_validate(result.post.author),
         draft=DraftOut.model_validate(draft) if draft else None,
         already_contacted=(
-            result.status == ResultStatus.PENDING_REVIEW and _already_contacted(db, result)
+            result.status == ResultStatus.PENDING_REVIEW
+            and _already_contacted(db, result)
         ),
     )

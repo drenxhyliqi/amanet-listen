@@ -97,3 +97,16 @@ class ResultOut(BaseModel):
 class ApproveIn(BaseModel):
     draft_id: int | None = None  # None means written from scratch
     final_text: str = Field(min_length=1, max_length=1000)  # exactly what gets posted
+
+
+class ReviewOut(BaseModel):
+    id: int
+    action: str
+    final_text: str | None
+    was_edited: bool
+    created_at: datetime
+    reviewer: str
+    platform: str
+    author_handle: str
+    post_text: str
+    post_url: str
