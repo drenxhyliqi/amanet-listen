@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 
 // First-person phrases find real people far better than hashtags, see docs/research.md.
 // Hashtags like #newbusiness are mostly used by brands, so they're left out on purpose.
@@ -50,41 +50,38 @@ type Props = {
 
 export function PhraseSuggestions({ lifeEvent, keywords, onChange }: Props) {
   // Only show phrases that aren't added yet.
-  const phrases = (PHRASES[lifeEvent] ?? []).filter((phrase) => !keywords.includes(phrase));
+  const phrases = (PHRASES[lifeEvent] ?? []).filter(
+    (phrase) => !keywords.includes(phrase),
+  );
   if (phrases.length === 0) return null;
 
   const full = keywords.length >= MAX_KEYWORDS;
 
   return (
-    <div className="space-y-2 rounded-lg border border-emerald-100 bg-emerald-50/50 p-3">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-medium text-emerald-900">People often say</p>
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="text-sm text-subtle">Try a phrase</span>
+      {phrases.map((phrase) => (
         <button
+          key={phrase}
           type="button"
           disabled={full}
-          onClick={() => onChange([...keywords, ...phrases].slice(0, MAX_KEYWORDS))}
-          className="text-xs text-emerald-700 hover:underline disabled:opacity-50"
+          onClick={() => onChange([...keywords, phrase])}
+          className="flex items-center gap-1.5 rounded-lg bg-tint/5 px-2.5 py-1 text-sm text-body hover:bg-tint/10 hover:text-strong disabled:opacity-40"
         >
-          Add all
+          {phrase}
+          <ArrowUpRight className="size-3.5 text-subtle" />
         </button>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        {phrases.map((phrase) => (
-          <button
-            key={phrase}
-            type="button"
-            disabled={full}
-            onClick={() => onChange([...keywords, phrase])}
-            className="flex items-center gap-1 rounded-full border border-emerald-200 bg-white px-3 py-1 text-sm text-emerald-800 hover:bg-emerald-50 disabled:opacity-50"
-          >
-            <Plus className="size-3.5" />
-            {phrase}
-          </button>
-        ))}
-      </div>
-      <p className="text-xs text-emerald-900/70">
-        Phrases people use about their own life find real posts far better than hashtags.
-      </p>
+      ))}
+      <button
+        type="button"
+        disabled={full}
+        onClick={() =>
+          onChange([...keywords, ...phrases].slice(0, MAX_KEYWORDS))
+        }
+        className="px-1 text-sm text-soft hover:text-strong disabled:opacity-40"
+      >
+        Add all
+      </button>
     </div>
   );
 }
