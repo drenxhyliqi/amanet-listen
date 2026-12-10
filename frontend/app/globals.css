@@ -157,3 +157,13 @@
     @apply font-sans;
   }
 }
+
+/* the moving piece of the search progress bar */
+@keyframes slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
