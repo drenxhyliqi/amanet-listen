@@ -1,44 +1,41 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Search as SearchIcon } from "lucide-react";
 import { useState } from "react";
 
+import { ConversationsTable } from "@/components/conversations-table";
 import { KeywordInput } from "@/components/keywords-input";
+import { PlainSelect } from "@/components/plain-select";
 import { PhraseSuggestions } from "@/components/phrase-suggestions";
 import { SearchProgress } from "@/components/search-progress";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { api, type Search } from "@/lib/api";
+import { api, LIFE_EVENT_LABELS, type Search } from "@/lib/api";
+import { BUTTON_PRIMARY } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
-const LIFE_EVENTS = [
-  { value: "new_baby", label: "New baby" },
-  { value: "new_home", label: "New home" },
-  { value: "new_business", label: "New business" },
-  { value: "loss_of_parent", label: "Loss of a parent", sensitive: true },
+// X costs money per post, so Bluesky alone is the default.
+const PLATFORM_OPTIONS = [
+  { value: "bluesky", label: "Bluesky", platforms: ["bluesky"] },
+  { value: "x", label: "X", platforms: ["x"] },
+  { value: "both", label: "Bluesky and X", platforms: ["bluesky", "x"] },
 ];
 
-const PLATFORMS = [
-  { value: "bluesky", label: "Bluesky", note: "Official API · free", available: true },
-  { value: "x", label: "X", note: "Official API · paid per post", available: true },
-  { value: "reddit", label: "Reddit", note: "Requires a partnership", available: false },
-  { value: "linkedin", label: "LinkedIn", note: "No public search API", available: false },
-];
-
-export default function SearchPage() {
+export default function DiscoverPage() {
   const queryClient = useQueryClient();
-  const [name, setName] = useState("");
   const [keywords, setKeywords] = useState<string[]>([]);
   const [lifeEvent, setLifeEvent] = useState("new_baby");
-  const [platforms, setPlatforms] = useState<string[]>(["bluesky"]); // X costs money, so it's opt in
+  const [platformOption, setPlatformOption] = useState("bluesky");
   const [searchId, setSearchId] = useState<number | null>(null);
+
+  const platforms = PLATFORM_OPTIONS.find((o) => o.value === platformOption)
+    ?.platforms ?? ["bluesky"];
 
   const start = useMutation({
     mutationFn: () =>
       api<Search>("/searches", {
         method: "POST",
         body: JSON.stringify({
-          name: name.trim() || keywords.join(", "), // name is optional, fall back to the keywords
+          name: keywords.join(", "), // the keywords make a good enough name
           keywords,
           life_event: lifeEvent,
           platforms,
@@ -50,110 +47,96 @@ export default function SearchPage() {
     },
   });
 
-  function togglePlatform(value: string) {
-    setPlatforms((current) =>
-      current.includes(value) ? current.filter((p) => p !== value) : [...current, value],
-    );
-  }
-
-  const canStart = keywords.length > 0 && platforms.length > 0 && !start.isPending;
+  const canStart = keywords.length > 0 && !start.isPending;
 
   return (
-    <div className="max-w-3xl space-y-6 p-4 md:p-8">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Find conversations</h1>
-        <p className="mt-1 text-sm text-zinc-500">
-          Enter keywords or hashtags. We&apos;ll find public posts and draft a reply for you to review.
+    <div className="space-y-8 p-4 md:p-8">
+      <div className="space-y-2">
+        <h1 className="text-3xl font-semibold tracking-tight">
+          Discover Conversations
+        </h1>
+        <p className="text-soft">
+          Find public posts where people share big life news, with a reply ready
+          for each.
         </p>
       </div>
 
       <form
-        className="space-y-6 rounded-lg border border-zinc-200 bg-white p-4 md:p-6"
+        className="space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
           if (canStart) start.mutate();
         }}
       >
-        <section className="space-y-2">
-          <label className="text-sm font-medium" htmlFor="search-name">
-            Search name <span className="font-normal text-zinc-400">(optional)</span>
-          </label>
-          <Input
-            id="search-name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. New parents – December"
-          />
-        </section>
-
-        <section className="space-y-2">
-          <p className="text-sm font-medium">Life event</p>
-          <div className="flex flex-wrap gap-2">
-            {LIFE_EVENTS.map((event) => (
-              <button
-                key={event.value}
-                type="button"
-                onClick={() => setLifeEvent(event.value)}
-                className={cn(
-                  "flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm",
-                  lifeEvent === event.value
-                    ? "border-zinc-900 bg-zinc-900 text-white"
-                    : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50",
-                )}
-              >
-                {event.label}
-                {event.sensitive && (
-                  <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-800">
-                    Sensitive
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
-        </section>
-
-        <section className="space-y-2">
-          <p className="text-sm font-medium">Keywords and hashtags</p>
-          <KeywordInput value={keywords} onChange={setKeywords} />
-          <p className="text-xs text-zinc-500">Press Enter to add.</p>
-          <PhraseSuggestions lifeEvent={lifeEvent} keywords={keywords} onChange={setKeywords} />
-        </section>
-
-        <section className="space-y-2">
-          <p className="text-sm font-medium">Platforms</p>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {PLATFORMS.map((platform) => {
-              const selected = platforms.includes(platform.value);
-              return (
-                <button
-                  key={platform.value}
-                  type="button"
-                  disabled={!platform.available}
-                  onClick={() => togglePlatform(platform.value)}
-                  className={cn(
-                    "rounded-lg border p-3 text-left",
-                    !platform.available && "cursor-not-allowed opacity-50",
-                    selected ? "border-emerald-600 bg-emerald-50" : "border-zinc-200 bg-white",
-                  )}
-                >
-                  <p className="text-sm font-medium">{platform.label}</p>
-                  <p className="text-xs text-zinc-500">{platform.note}</p>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {start.isError && <p className="text-sm text-red-600">{start.error.message}</p>}
-
-        <div className="flex justify-end">
-          <Button type="submit" disabled={!canStart}>
-            {start.isPending ? "Starting…" : "Find conversations"}
-          </Button>
+        <div
+          className="flex flex-wrap gap-2"
+          role="radiogroup"
+          aria-label="Life event"
+        >
+          {Object.entries(LIFE_EVENT_LABELS).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              role="radio"
+              aria-checked={lifeEvent === value}
+              onClick={() => setLifeEvent(value)}
+              className={cn(
+                "flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm",
+                lifeEvent === value
+                  ? "border-strong bg-strong text-page"
+                  : "border-tint/10 text-body hover:bg-tint/5",
+              )}
+            >
+              {label}
+            </button>
+          ))}
         </div>
+
+        <div className="flex flex-col gap-3 lg:flex-row">
+          <KeywordInput value={keywords} onChange={setKeywords} />
+          <PlainSelect
+            value={platformOption}
+            onChange={(e) => setPlatformOption(e.target.value)}
+            aria-label="Platforms"
+            className="h-12 lg:w-44"
+          >
+            {PLATFORM_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </PlainSelect>
+          <button
+            type="submit"
+            disabled={!canStart}
+            className={cn(BUTTON_PRIMARY, "h-12")}
+          >
+            <SearchIcon className="size-4" />
+            {start.isPending ? "Starting…" : "Search conversations"}
+          </button>
+        </div>
+
+        <PhraseSuggestions
+          lifeEvent={lifeEvent}
+          keywords={keywords}
+          onChange={setKeywords}
+        />
+
+        {platformOption !== "bluesky" && (
+          <p className="text-xs text-subtle">
+            X is paid per post, so each X search is capped.
+          </p>
+        )}
+        {start.isError && (
+          <p className="text-sm text-red-600 dark:text-red-400">
+            {start.error.message}
+          </p>
+        )}
       </form>
 
       {searchId !== null && <SearchProgress searchId={searchId} />}
+
+      <ConversationsTable />
     </div>
   );
 }
