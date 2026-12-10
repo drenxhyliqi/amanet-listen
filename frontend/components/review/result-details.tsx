@@ -1,25 +1,33 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink } from "lucide-react";
+import { Check, Copy, ExternalLink, Sparkles, SkipForward } from "lucide-react";
 import { useState } from "react";
 
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import {
+  Avatar,
+  PLATFORM_LABELS,
+  Relevance,
+} from "@/components/conversations-table";
 import { api, timeAgo, type Draft, type Result } from "@/lib/api";
+import { BUTTON_PRIMARY, BUTTON_SECONDARY } from "@/lib/styles";
 
 type Props = { result: Result; onDone: () => void };
 
 export function ResultDetails({ result, onDone }: Props) {
   const queryClient = useQueryClient();
   const [text, setText] = useState(result.draft?.text ?? "");
-  const [draftId, setDraftId] = useState<number | null>(result.draft?.id ?? null);
+  const [draftId, setDraftId] = useState<number | null>(
+    result.draft?.id ?? null,
+  );
   const [copyMessage, setCopyMessage] = useState("");
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["results"] });
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: ["results"] });
 
   const regenerate = useMutation({
-    mutationFn: () => api<Draft>(`/results/${result.id}/regenerate`, { method: "POST" }),
+    mutationFn: () =>
+      api<Draft>(`/results/${result.id}/regenerate`, { method: "POST" }),
     onSuccess: (draft) => {
       setText(draft.text);
       setDraftId(draft.id);
@@ -27,7 +35,8 @@ export function ResultDetails({ result, onDone }: Props) {
   });
 
   const skip = useMutation({
-    mutationFn: () => api<Result>(`/results/${result.id}/skip`, { method: "POST" }),
+    mutationFn: () =>
+      api<Result>(`/results/${result.id}/skip`, { method: "POST" }),
     onSuccess: () => {
       refresh();
       onDone();
@@ -44,9 +53,13 @@ export function ResultDetails({ result, onDone }: Props) {
       // Approve first, copy after, so nothing leaves the tool without a record.
       try {
         await navigator.clipboard.writeText(text.trim());
-        setCopyMessage("Approved and copied. Open the post and paste your reply.");
+        setCopyMessage(
+          "Approved and copied. Open the post and paste your reply.",
+        );
       } catch {
-        setCopyMessage("Approved. Copy the reply below by hand, then open the post.");
+        setCopyMessage(
+          "Approved. Copy the reply below by hand, then open the post.",
+        );
       }
     },
   });
@@ -54,93 +67,143 @@ export function ResultDetails({ result, onDone }: Props) {
   const busy = regenerate.isPending || skip.isPending || approve.isPending;
   const error = regenerate.error ?? skip.error ?? approve.error;
   const readOnly = result.status !== "pending_review"; // like posts in the Filtered out tab
+  const name = result.author.display_name || result.author.handle;
 
   if (approve.isSuccess) {
     return (
-      <div className="space-y-4 p-6">
-        <p className="text-sm font-medium text-emerald-700">{copyMessage}</p>
-        <p className="whitespace-pre-wrap rounded-md bg-zinc-50 p-3 text-sm">{text.trim()}</p>
+      <div className="space-y-5 p-6">
+        <p className="flex items-center gap-2 text-sm font-medium text-brand-text">
+          <Check className="size-4" />
+          {copyMessage}
+        </p>
+        <p className="rounded-lg border border-tint/10 bg-surface p-4 text-sm whitespace-pre-wrap">
+          {text.trim()}
+        </p>
         <div className="flex flex-wrap gap-2">
-          <a href={result.post.url} target="_blank" rel="noreferrer" className={buttonVariants()}>
+          <a
+            href={result.post.url}
+            target="_blank"
+            rel="noreferrer"
+            className={BUTTON_PRIMARY}
+          >
             Open the post <ExternalLink className="size-4" />
           </a>
-          <Button
-            variant="outline"
+          <button
+            type="button"
+            className={BUTTON_SECONDARY}
             onClick={() => {
               refresh();
               onDone();
             }}
           >
             Next post
-          </Button>
+          </button>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-5 p-6">
-      {result.sensitive && (
-        <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-          Sensitive topic. The reply offers support only, with no mention of products or services.
-        </div>
-      )}
+    <div className="space-y-6 p-6">
       {result.already_contacted && (
-        <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-300">
           This person was already contacted, so approving is blocked.
         </div>
       )}
 
-      <section className="space-y-2">
-        <div className="flex items-center justify-between gap-2 text-sm">
-          <span className="font-medium">{result.author.display_name ?? `@${result.author.handle}`}</span>
-          <span className="text-xs text-zinc-500">
-            @{result.author.handle} · {timeAgo(result.post.posted_at)}
-          </span>
+      <section className="space-y-3">
+        <div className="flex items-center gap-3">
+          <Avatar name={name} />
+          <div className="min-w-0">
+            <p className="truncate text-base font-medium">{name}</p>
+            <p className="text-sm text-subtle">
+              @{result.author.handle} ·{" "}
+              {PLATFORM_LABELS[result.post.platform] ?? result.post.platform} ·{" "}
+              {timeAgo(result.post.posted_at)}
+            </p>
+          </div>
+          {result.match && (
+            <span className="ml-auto text-sm">
+              <Relevance match={result.match} />
+            </span>
+          )}
         </div>
-        <p className="whitespace-pre-wrap rounded-md bg-zinc-50 p-3 text-sm">{result.post.text}</p>
+        <p className="rounded-lg border border-tint/10 bg-surface p-4 text-sm whitespace-pre-wrap">
+          {result.post.text}
+        </p>
         <a
           href={result.post.url}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1 text-sm text-emerald-700 hover:underline"
+          className="ml-auto flex w-fit items-center gap-1.5 text-sm font-medium text-brand-text underline-offset-4 hover:underline"
         >
           View original post <ExternalLink className="size-3.5" />
         </a>
       </section>
 
       <section className="space-y-1">
-        <p className="text-sm font-medium">{readOnly ? "Why it was filtered out" : "Why it was picked"}</p>
-        <p className="text-sm text-zinc-600">{result.filter_reason ?? result.reason ?? "No reason recorded."}</p>
-        {readOnly && result.reason && <p className="text-xs text-zinc-500">AI note: {result.reason}</p>}
+        <p className="text-sm font-medium">
+          {readOnly ? "Why it was filtered out" : "Why it was picked"}
+        </p>
+        <p className="text-sm text-soft">
+          {result.filter_reason ?? result.reason ?? "No reason recorded."}
+        </p>
+        {readOnly && result.reason && (
+          <p className="text-xs text-subtle">AI note: {result.reason}</p>
+        )}
       </section>
 
       {!readOnly && (
-        <section className="space-y-2">
+        <section className="space-y-3">
           <p className="text-sm font-medium">Suggested reply</p>
-          <Textarea
+          <textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
             rows={5}
             placeholder="No draft yet. Write your own, or regenerate."
+            className="w-full resize-y rounded-lg border border-tint/10 bg-surface p-4 text-sm text-strong outline-none placeholder:text-subtle focus:border-brand"
           />
-          {error && <p className="text-sm text-red-600">{error.message}</p>}
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => regenerate.mutate()} disabled={busy}>
+          {error && (
+            <p className="text-sm text-red-600 dark:text-red-400">
+              {error.message}
+            </p>
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              className={BUTTON_SECONDARY}
+              onClick={() => regenerate.mutate()}
+              disabled={busy}
+            >
+              <Sparkles
+                className={
+                  regenerate.isPending ? "size-4 animate-pulse" : "size-4"
+                }
+              />
               {regenerate.isPending ? "Writing…" : "Regenerate"}
-            </Button>
-            <Button variant="outline" onClick={() => skip.mutate()} disabled={busy}>
+            </button>
+            <button
+              type="button"
+              className={BUTTON_SECONDARY}
+              onClick={() => skip.mutate()}
+              disabled={busy}
+            >
+              <SkipForward className="size-4" />
               Skip
-            </Button>
-            <Button
-              className="ml-auto"
+            </button>
+            <button
+              type="button"
+              className={`${BUTTON_PRIMARY} ml-auto`}
               onClick={() => approve.mutate()}
               disabled={busy || !text.trim() || result.already_contacted}
             >
+              <Copy className="size-4" />
               Approve &amp; copy
-            </Button>
+            </button>
           </div>
-          <p className="text-xs text-zinc-500">Nothing is sent automatically. You post the reply yourself.</p>
+          <p className="text-xs text-subtle">
+            Nothing is sent automatically. You post the reply yourself.
+          </p>
         </section>
       )}
     </div>
