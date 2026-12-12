@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { LoadingScreen } from "@/components/loading-screen";
 import { AppSidebar } from "@/components/sidebar";
 import { TopBar } from "@/components/top-bar";
 import { ApiError, meQuery } from "@/lib/api";
@@ -25,7 +26,7 @@ export default function ProtectedLayout({
   }, [notLoggedIn, router]);
 
   if (me.isPending || notLoggedIn) {
-    return <p className="p-8 text-sm text-soft">Loading…</p>;
+    return <LoadingScreen />;
   }
   if (me.isError) {
     const status = me.error instanceof ApiError ? ` (${me.error.status})` : "";
