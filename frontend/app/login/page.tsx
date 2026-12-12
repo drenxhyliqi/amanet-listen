@@ -19,7 +19,7 @@ const STEPS = [
   },
   {
     icon: Sparkles,
-    title: "Draft",
+    title: "Generate",
     text: "Get a thoughtful reply ready in seconds.",
   },
   {
