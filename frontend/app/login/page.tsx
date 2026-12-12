@@ -91,8 +91,8 @@ export default function LoginPage() {
             <Input
               id="email"
               type="email"
-              placeholder="name@example.com"
               autoComplete="email"
+              placeholder="Your email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
