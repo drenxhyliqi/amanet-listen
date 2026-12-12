@@ -1,4 +1,6 @@
-from fastapi import APIRouter
+from typing import Annotated
+
+from fastapi import APIRouter, Query
 from sqlalchemy import select
 
 from app.auth import CurrentUser
@@ -11,12 +13,15 @@ router = APIRouter(prefix="/api/reviews", tags=["reviews"])
 
 @router.get("", response_model=list[ReviewOut])
 def list_reviews(
-    user: CurrentUser, db: DbSession, action: str | None = None
+    user: CurrentUser,
+    db: DbSession,
+    # can repeat, so History can ask for skipped and cleared together
+    action: Annotated[list[str] | None, Query()] = None,
 ) -> list[ReviewOut]:
     """Every decision a reviewer made, newest first. Rows never change."""
     query = select(Review).order_by(Review.created_at.desc()).limit(200)
     if action:
-        query = query.where(Review.action == action)
+        query = query.where(Review.action.in_(action))
     return [_to_out(review) for review in db.scalars(query)]
 
 
