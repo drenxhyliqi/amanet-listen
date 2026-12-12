@@ -102,6 +102,40 @@ def skip(result_id: int, user: CurrentUser, db: DbSession) -> ResultOut:
     return _to_out(db, result)
 
 
+@router.post("/clear")
+def clear_queue(
+    user: CurrentUser, db: DbSession, search_id: int | None = None
+) -> dict[str, int]:
+    """Empty the queue when no more replies are wanted. It only removes, never sends."""
+    query = select(SearchResult).where(
+        SearchResult.status == ResultStatus.PENDING_REVIEW
+    )
+    if search_id is not None:
+        query = query.where(SearchResult.search_id == search_id)
+    results = list(db.scalars(query.with_for_update()))
+    for result in results:
+        # its own action, so History doesn't pretend someone read and skipped it
+        db.add(
+            Review(
+                search_result_id=result.id,
+                user_id=user.id,
+                action=ReviewAction.CLEARED,
+            )
+        )
+        result.status = ResultStatus.CLEARED
+    # like skip, the same post found by another search must not come back
+    db.execute(
+        update(SearchResult)
+        .where(
+            SearchResult.post_id.in_([r.post_id for r in results]),
+            SearchResult.status == ResultStatus.PENDING_REVIEW,
+        )
+        .values(status=ResultStatus.CLEARED)
+    )
+    db.commit()
+    return {"cleared": len(results)}
+
+
 @router.post("/{result_id}/regenerate", response_model=DraftOut)
 def regenerate(result_id: int, user: CurrentUser, db: DbSession) -> Draft:
     # No lock here: writing a draft takes a few seconds and decides nothing.

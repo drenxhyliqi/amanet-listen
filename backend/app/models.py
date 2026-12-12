@@ -14,6 +14,7 @@ class ResultStatus(StrEnum):
     PENDING_REVIEW = "pending_review"
     APPROVED = "approved"
     SKIPPED = "skipped"
+    CLEARED = "cleared"  # removed with Clear queue, nobody read it
 
 
 class SearchStatus(StrEnum):
@@ -25,6 +26,7 @@ class SearchStatus(StrEnum):
 class ReviewAction(StrEnum):
     APPROVED = "approved"
     SKIPPED = "skipped"
+    CLEARED = "cleared"  # removed with Clear queue, nobody read it
 
 
 class LifeEvent(StrEnum):
