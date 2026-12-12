@@ -1,6 +1,7 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Eraser } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 
@@ -8,6 +9,8 @@ import { PlainSelect } from "@/components/plain-select";
 import { ResultDetails } from "@/components/review/result-details";
 import { ResultList } from "@/components/review/result-list";
 import { api, resultsQuery, type Search } from "@/lib/api";
+import { BUTTON_SECONDARY } from "@/lib/styles";
+import { cn } from "@/lib/utils";
 
 type Tab = "pending_review" | "filtered_out";
 
@@ -27,6 +30,23 @@ function ReviewQueue() {
   );
   const [tab, setTab] = useState<Tab>("pending_review");
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const queryClient = useQueryClient();
+
+  // only clears what the filter shows, so one search can be cleared on its own
+  const clear = useMutation({
+    mutationFn: () =>
+      api<{ cleared: number }>(
+        `/results/clear${searchId ? `?search_id=${searchId}` : ""}`,
+        { method: "POST" },
+      ),
+    onSuccess: () => {
+      setConfirming(false);
+      setSelectedId(null);
+      queryClient.invalidateQueries({ queryKey: ["results"] });
+      queryClient.invalidateQueries({ queryKey: ["reviews"] });
+    },
+  });
 
   const results = useQuery(resultsQuery(tab, searchId));
   const searches = useQuery({
@@ -96,7 +116,47 @@ function ReviewQueue() {
           {list.length}
         </span>
         <span className="ml-auto text-sm text-subtle">Most recent first</span>
+        {tab === "pending_review" && list.length > 0 && !confirming && (
+          <button
+            type="button"
+            onClick={() => setConfirming(true)}
+            className={cn(BUTTON_SECONDARY, "h-9")}
+          >
+            <Eraser className="size-4" />
+            Clear queue
+          </button>
+        )}
       </div>
+
+      {confirming && (
+        // asked first, because this removes every post the filter shows
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-sm">
+          <p className="mr-auto">
+            Remove all {list.length} posts from the queue? Nothing is sent. They
+            show in History as cleared.
+          </p>
+          <button
+            type="button"
+            onClick={() => setConfirming(false)}
+            className={cn(BUTTON_SECONDARY, "h-9")}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={() => clear.mutate()}
+            disabled={clear.isPending}
+            className="inline-flex h-9 items-center rounded-lg bg-red-600 px-4 font-semibold text-white hover:bg-red-700 disabled:opacity-40"
+          >
+            {clear.isPending ? "Clearing…" : `Clear ${list.length} posts`}
+          </button>
+        </div>
+      )}
+      {clear.isError && (
+        <p className="text-sm text-red-600 dark:text-red-400">
+          {clear.error.message}
+        </p>
+      )}
 
       {results.isPending && <p className="text-sm text-soft">Loading…</p>}
       {results.isError && (

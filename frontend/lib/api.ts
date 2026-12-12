@@ -83,7 +83,7 @@ export function timeAgo(iso: string): string {
 
 export type ReviewEntry = {
   id: number;
-  action: "approved" | "skipped";
+  action: "approved" | "skipped" | "cleared";
   final_text: string | null;
   was_edited: boolean;
   created_at: string;
