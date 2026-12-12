@@ -4,10 +4,11 @@ import { useQuery } from "@tanstack/react-query";
 import {
   CircleAlert,
   CircleCheck,
+  Eraser,
+  EyeOff,
   Clock,
   ExternalLink,
   Pencil,
-  SkipForward,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -23,7 +24,7 @@ import {
 } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-type View = "decisions" | "searches";
+type View = "replied" | "cleared" | "searches";
 
 const TH = "px-4 py-3 font-normal";
 const TD = "px-4 py-4";
@@ -61,13 +62,15 @@ function Message({ children }: { children: React.ReactNode }) {
 }
 
 export default function HistoryPage() {
-  const [view, setView] = useState<View>("decisions");
-  const [action, setAction] = useState(""); // empty means approved and skipped
+  const [view, setView] = useState<View>("replied");
 
+  // hidden posts count as cleared here, neither got a reply
+  const actions =
+    view === "cleared" ? "action=skipped&action=cleared" : "action=approved";
   const reviews = useQuery({
-    queryKey: ["reviews", action],
-    queryFn: () =>
-      api<ReviewEntry[]>(`/reviews${action ? `?action=${action}` : ""}`),
+    queryKey: ["reviews", actions],
+    queryFn: () => api<ReviewEntry[]>(`/reviews?${actions}`),
+    enabled: view !== "searches",
   });
   const searches = useQuery({
     queryKey: ["searches"],
@@ -75,15 +78,15 @@ export default function HistoryPage() {
   });
 
   const count =
-    view === "decisions" ? reviews.data?.length : searches.data?.length;
+    view === "searches" ? searches.data?.length : reviews.data?.length;
 
   return (
     <div className="space-y-8 p-4 md:p-8">
       <div className="space-y-2">
         <h1 className="text-3xl font-semibold tracking-tight">History</h1>
         <p className="text-soft">
-          Every decision, with who made it and the exact reply, plus every past
-          search.
+          Every reply you approved, with who approved it and the exact text,
+          plus cleared posts and past searches.
         </p>
       </div>
 
@@ -94,38 +97,19 @@ export default function HistoryPage() {
           aria-label="Show"
           className="h-10"
         >
-          <option value="decisions">Decisions</option>
+          <option value="replied">Replied</option>
+          <option value="cleared">Cleared</option>
           <option value="searches">Searches</option>
         </PlainSelect>
-        {view === "decisions" && (
-          <PlainSelect
-            value={action}
-            onChange={(e) => setAction(e.target.value)}
-            aria-label="Decision"
-            className="h-10"
-          >
-            <option value="">All decisions</option>
-            <option value="approved">Approved</option>
-            <option value="skipped">Skipped</option>
-          </PlainSelect>
-        )}
-        {(view !== "decisions" || action) && (
-          <button
-            type="button"
-            onClick={() => {
-              setView("decisions");
-              setAction("");
-            }}
-            className="px-2 text-sm text-soft hover:text-strong"
-          >
-            Reset
-          </button>
-        )}
       </div>
 
       <div className="flex items-center gap-2">
         <h2 className="text-lg font-semibold">
-          {view === "decisions" ? "Decisions" : "Searches"}
+          {view === "replied"
+            ? "Replied"
+            : view === "cleared"
+              ? "Cleared"
+              : "Searches"}
         </h2>
         <span className="rounded-md bg-tint/10 px-1.5 text-xs text-body">
           {count ?? 0}
@@ -134,7 +118,7 @@ export default function HistoryPage() {
       </div>
 
       <div className="overflow-x-auto rounded-lg border border-tint/10">
-        {view === "decisions" ? (
+        {view !== "searches" ? (
           <DecisionsTable query={reviews} />
         ) : (
           <SearchesTable query={searches} />
@@ -164,11 +148,7 @@ function DecisionsTable({
       <tbody className="divide-y divide-tint/5">
         {query.isPending && <Message>Loading decisions…</Message>}
         {query.isError && <Message>{query.error.message}</Message>}
-        {query.data?.length === 0 && (
-          <Message>
-            No decisions yet. Approved and skipped posts appear here.
-          </Message>
-        )}
+        {query.data?.length === 0 && <Message>Nothing here yet.</Message>}
         {query.data?.map((review) => (
           <tr key={review.id} className="align-middle">
             <td className={TD}>
@@ -216,10 +196,16 @@ function DecisionsTable({
                     label="Approved"
                     color="text-brand-text"
                   />
+                ) : review.action === "cleared" ? (
+                  <IconLabel
+                    icon={Eraser}
+                    label="Cleared with the rest of the queue"
+                    color="text-subtle"
+                  />
                 ) : (
                   <IconLabel
-                    icon={SkipForward}
-                    label="Skipped"
+                    icon={EyeOff}
+                    label="Hidden"
                     color="text-subtle"
                   />
                 )}
